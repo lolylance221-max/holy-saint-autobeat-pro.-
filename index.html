@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Holy Saint AutoBeat Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--line:#263650;--gold:#e8bd62;--muted:#9eacc3;--good:#69d6a5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#1b2a45 0,#090d18 55%);color:#f4f6fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:850px;margin:auto;padding:22px 16px 50px}header{text-align:center;padding:22px 8px}
+.brand{letter-spacing:.2em;color:var(--gold);font-size:12px;font-weight:800}h1{font-size:clamp(25px,6vw,38px);margin:8px 0}.sub{color:var(--muted);margin:0}
+.card{background:linear-gradient(145deg,#141f33,#0f1727);border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 12px 35px #0003}
+h2{font-size:17px;margin:0 0 12px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+button,select,input{font:inherit}button{border:1px solid #52627c;background:#1b2940;color:#fff;border-radius:12px;padding:13px 15px;font-weight:700;cursor:pointer}
+button.primary{background:linear-gradient(120deg,#f0cb79,#c68c36);border:0;color:#17120a}button:disabled{opacity:.4;cursor:not-allowed}
+button.danger{border-color:#874c55;background:#3b202a}.small{font-size:12px;color:var(--muted)}.status{padding:11px 13px;background:#0a1220;border:1px solid var(--line);border-radius:11px;color:var(--muted);line-height:1.5}
+.status.good{color:var(--good)}.status.warn{color:#f1ca78}
+label{display:block;color:#cbd5e5;font-size:13px;margin:10px 0 6px}select,input[type=range]{width:100%}select{background:#0b1423;color:white;border:1px solid var(--line);border-radius:10px;padding:11px}
+input[type=range]{accent-color:var(--gold)}.meter{height:12px;background:#070c15;border-radius:20px;overflow:hidden;border:1px solid var(--line)}.meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#45c99b,#e5c36b,#ed6d67)}
+.wave{width:100%;height:90px;background:#08111f;border:1px solid var(--line);border-radius:12px;display:block}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi{background:#0b1423;padding:12px;border-radius:11px;text-align:center}.kpi b{display:block;font-size:20px;color:var(--gold)}.kpi span{font-size:11px;color:var(--muted)}
+details{color:var(--muted)}summary{cursor:pointer;color:#e5eaf3;font-weight:700}.hidden{display:none!important}
+footer{text-align:center;color:#75839a;font-size:12px;padding:18px}
+a{color:var(--gold)}
+@media(max-width:520px){.row{flex-direction:column}.row>*{width:100%}.kpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body><main>
+<header><div class="brand">HOLY SAINT PRESENTS</div><h1>AutoBeat Studio</h1><p class="sub">Sing first. Build the music around your voice.</p></header>
+
+<section class="card">
+<h2>1. Record your singing</h2>
+<p class="small">Use headphones if possible to prevent the beat from leaking into your microphone.</p>
+<div class="row">
+<button class="primary" id="recordBtn">● Start recording</button>
+<button class="danger" id="stopBtn" disabled>Stop recording</button>
+</div>
+<div style="margin-top:12px" class="meter"><i id="inputMeter"></i></div>
+<canvas id="wave" class="wave" width="800" height="90"></canvas>
+<div id="recordStatus" class="status" style="margin-top:10px">Ready. Allow microphone access when asked.</div>
+</section>
+
+<section class="card">
+<h2>2. Analyse your voice and create accompaniment</h2>
+<p class="small">The studio estimates your pitch centre and pulse from the recording, then creates a matching synthesized arrangement. It is an automatic starting arrangement, not a human-level transcription of every note.</p>
+<button class="primary" id="generateBtn" disabled>Generate music from my singing</button>
+<div id="analysisStatus" class="status" style="margin-top:10px">Record at least a few seconds first.</div>
+<div class="kpis" style="margin-top:12px">
+<div class="kpi"><b id="bpm">—</b><span>Estimated BPM</span></div>
+<div class="kpi"><b id="key">—</b><span>Pitch centre</span></div>
+<div class="kpi"><b id="duration">—</b><span>Recording</span></div>
+</div>
+</section>
+
+<section class="card">
+<h2>3. Listen and adjust the mix</h2>
+<div class="row">
+<button id="playBtn" disabled>▶ Play finished mix</button>
+<button id="stopPlayBtn" disabled>■ Stop</button>
+</div>
+<label for="vocalVol">Vocal level <span id="vocalVal">100%</span></label><input id="vocalVol" type="range" min="0" max="150" value="100">
+<label for="musicVol">Instrument level <span id="musicVal">55%</span></label><input id="musicVol" type="range" min="0" max="120" value="55">
+<label for="reverb">Vocal room/reverb <span id="reverbVal">12%</span></label><input id="reverb" type="range" min="0" max="45" value="12">
+<div id="mixStatus" class="status" style="margin-top:12px">Your mix will appear here after generation.</div>
+</section>
+
+<section class="card">
+<h2>4. Export your song</h2>
+<p class="small">Export creates a WAV file on your device. Keep the browser open while it renders.</p>
+<button class="primary" id="exportBtn" disabled>Download finished song (WAV)</button>
+<div id="exportStatus" class="status" style="margin-top:10px">No finished mix yet.</div>
+</section>
+
+<section class="card">
+<h2>Free and Pro editions</h2>
+<p class="small">This first offline build includes the core recording, analysis, accompaniment, mixing and WAV export workflow. Pro-grade pitch correction, stem separation, advanced instrument libraries and MP3 encoding are not included yet. No subscription or AI credits are required for this prototype.</p>
+</section>
+
+<details class="card"><summary>Important audio notes</summary>
+<p class="small">This app runs audio processing in your browser. For microphone access, open it over HTTPS. Install it to your home screen after the first load so the interface can be cached for offline use. The first build estimates a tonal centre and tempo; it does not guarantee exact chord recognition or professional mastering. Record in a quiet room and use headphones for the cleanest result.</p></details>
+<footer>Holy Saint AutoBeat Studio · Local audio processing · Your recordings stay on this device</footer>
+</main>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+let audioCtx=null, stream=null, recorder=null, chunks=[], vocalBlob=null, vocalBuffer=null;
+let generatedBuffer=null, finalBuffer=null, playback=null, analyser=null, meterFrame=null, recStart=0;
+const noteNames=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function ctx(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
+function status(id,msg,kind=''){ $(id).textContent=msg;$(id).className='status '+kind}
+function drawWave(data){const c=$('wave'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.strokeStyle='#e8bd62';g.lineWidth=2;g.beginPath();let step=Math.max(1,Math.floor(data.length/c.width));for(let x=0;x<c.width;x++){let max=0;for(let j=0;j<step;j++)max=Math.max(max,Math.abs(data[x*step+j]||0));let y=c.height/2-max*c.height*.44;if(x===0)g.moveTo(x,y);else g.lineTo(x,y); }g.stroke()}
+function meterLoop(){if(!analyser)return;let a=new Uint8Array(analyser.fftSize);analyser.getByteTimeDomainData(a);let peak=0;for(const n of a)peak=Math.max(peak,Math.abs(n-128));$('inputMeter').style.width=clamp(peak/110*100,0,100)+'%';meterFrame=requestAnimationFrame(meterLoop)}
+async function startRecording(){
+ try{
+  const c=ctx();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=c.createMediaStreamSource(stream);analyser=c.createAnalyser();analyser.fftSize=1024;src.connect(analyser);
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
+  recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=async()=>{vocalBlob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});try{vocalBuffer=await c.decodeAudioData(await vocalBlob.arrayBuffer());}catch(e){status('recordStatus','This browser could not decode the recording. Try Chrome and record again.','warn');return}
+   $('generateBtn').disabled=false;$('duration').textContent=vocalBuffer.duration.toFixed(1)+'s';drawWave(vocalBuffer.getChannelData(0));status('recordStatus','Recording saved locally. Ready to analyse.','good');stream.getTracks().forEach(t=>t.stop());stream=null;analyser=null;cancelAnimationFrame(meterFrame);$('inputMeter').style.width='0%';};
+  recorder.start();recStart=Date.now();$('recordBtn').disabled=true;$('stopBtn').disabled=false;status('recordStatus','Recording… sing your melody clearly.','good');meterLoop();
+ }catch(e){status('recordStatus','Microphone unavailable. Allow microphone permission and open the HTTPS site. '+e.message,'warn')}
+}
+function stopRecording(){if(recorder&&recorder.state!=='inactive')recorder.stop();$('recordBtn').disabled=false;$('stopBtn').disabled=true}
+function estimatePitch(buffer){
+ const sr=buffer.sampleRate,data=buffer.getChannelData(0),size=Math.min(data.length,Math.floor(sr*12)),start=Math.max(0,Math.floor((data.length-size)/2));
+ const frame=Math.min(8192,Math.floor(sr*.18)),hop=Math.floor(frame/2),hist=new Array(12).fill(0);let count=0;
+ for(let off=start;off+frame<data.length;off+=hop){let rms=0;for(let i=0;i<frame;i++)rms+=data[off+i]*data[off+i];rms=Math.sqrt(rms/frame);if(rms<.018)continue;
+  let crossings=0;for(let i=1;i<frame;i++)if(data[off+i-1]<=0&&data[off+i]>0)crossings++;
+  let f=crossings*sr/(2*frame);if(f<65||f>900)continue;
+  let midi=Math.round(69+12*Math.log2(f/440));hist[((midi%12)+12)%12]+=rms;count++;
+ }
+ let ix=hist.indexOf(Math.max(...hist));return {name:noteNames[ix],midi:60+ix,confidence:count};
+}
+function estimateTempo(buffer){
+ const d=buffer.getChannelData(0),sr=buffer.sampleRate,hop=512,energies=[];
+ for(let i=0;i+hop<d.length;i+=hop){let e=0;for(let j=0;j<hop;j++)e+=d[i+j]*d[i+j];energies.push(Math.sqrt(e/hop))}
+ const onset=energies.map((v,i)=>Math.max(0,v-(energies[i-1]||v)));
+ let best={score:0,bpm:100};
+ for(let bpm=65;bpm<=180;bpm++){let lag=Math.round(60/(bpm/1)*sr/hop/2);if(lag<1)continue;let score=0,n=0;for(let i=lag;i<onset.length;i++){score+=onset[i]*onset[i-lag];n++}score/=Math.max(1,n);if(score>best.score)best={score,bpm}}
+ return best.bpm;
+}
+function midiHz(m){return 440*Math.pow(2,(m-69)/12)}
+function makeImpulse(c,dur=1.7,decay=2.8){let len=Math.floor(c.sampleRate*dur),b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){let x=b.getChannelData(ch);for(let i=0;i<len;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}return b}
+function synthesize(buffer,bpm,rootMidi){
+ const c=ctx(),sr=c.sampleRate,beat=60/bpm,bars=Math.max(4,Math.ceil(buffer.duration/(beat*4))),duration=bars*beat*4,off=0;
+ const out=c.createBuffer(2,Math.ceil(duration*sr),sr),left=out.getChannelData(0),right=out.getChannelData(1);
+ function addTone(freq,t,len,amp,wave='sine',pan=0){
+  let start=Math.floor(t*sr),n=Math.min(Math.floor(len*sr),left.length-start);if(n<=0)return;
+  for(let i=0;i<n;i++){let sec=i/sr,env=Math.min(1,sec/.015)*Math.exp(-sec/(len*.75)),v=Math.sin(2*Math.PI*freq*sec)*amp*env;
+   if(wave==='tri')v=(2/Math.PI)*Math.asin(Math.sin(2*Math.PI*freq*sec))*amp*env;
+   let p=clamp(pan,-1,1);left[start+i]+=v*Math.sqrt((1-p)/2);right[start+i]+=v*Math.sqrt((1+p)/2);
+  }
+ }
+ function addNoise(t,len,amp,kind){let start=Math.floor(t*sr),n=Math.min(Math.floor(len*sr),left.length-start);for(let i=0;i<n;i++){let sec=i/sr,env=Math.exp(-sec/(len*.22)),v=(Math.random()*2-1)*amp*env;if(kind==='kick')v+=Math.sin(2*Math.PI*(90-55*sec/len)*sec)*amp*1.7*env;left[start+i]+=v;right[start+i]+=v}}
+ const chordSteps=[0,5,7,3],chordQual=[0,4,7];
+ for(let bar=0;bar<bars;bar++){
+  let t=bar*beat*4,degree=chordSteps[bar%4],base=rootMidi+degree;
+  for(let q of chordQual){addTone(midiHz(base+q),t,beat*3.7,.055,'tri',-.18);addTone(midiHz(base+q),t,beat*3.7,.055,'tri',.18)}
+  for(let b=0;b<4;b++){
+   let bt=t+b*beat;
+   addNoise(bt,.22,b===0?.28:.19,'kick');
+   if(b===1||b===3)addNoise(bt,.14,.12,'snare');
+   addNoise(bt,.035,.045,'hat');
+   if(b===1||b===3)addTone(midiHz(base-12),bt,beat*.75,.12,'sine',0);
+   else addTone(midiHz(base-12),bt,beat*.6,.085,'sine',0);
+  }
+  // light off-beat hats and a simple melodic response
+  for(let e=0;e<8;e++){let et=t+e*beat/2;if(e%2)addNoise(et,.025,.025,'hat')}
+ }
+ // copy voice at the beginning and leave a short tail
+ const n=Math.min(buffer.length,out.length);
+ for(let ch=0;ch<2;ch++){let src=buffer.getChannelData(Math.min(ch,buffer.numberOfChannels-1)),dst=out.getChannelData(ch);for(let i=0;i<n;i++)dst[i]+=src[i]*.72}
+ return out;
+}
+async function generate(){
+ if(!vocalBuffer)return;const p=estimatePitch(vocalBuffer),tempo=estimateTempo(vocalBuffer);$('bpm').textContent=tempo;$('key').textContent=p.name;$('analysisStatus').textContent=`Estimated tonal centre: ${p.name}. Estimated pulse: ${tempo} BPM. Creating a chord-and-rhythm backing track…`;
+ try{generatedBuffer=synthesize(vocalBuffer,tempo,p.midi);updateMix();$('playBtn').disabled=false;$('exportBtn').disabled=false;status('analysisStatus','Accompaniment generated. Listen and adjust the balance.','good');status('mixStatus','Your vocal and synthesized backing are ready. Adjust the sliders, then export.','good')}
+ catch(e){status('analysisStatus','Could not generate accompaniment: '+e.message,'warn')}
+}
+function updateMix(){
+ if(!generatedBuffer)return;const c=ctx(),v=Number($('vocalVol').value)/100,m=Number($('musicVol').value)/100,rv=Number($('reverb').value)/100;
+ let len=Math.max(vocalBuffer.length,generatedBuffer.length),out=c.createBuffer(2,len,c.sampleRate);
+ const ir=makeImpulse(c,1.25,3.2);
+ for(let ch=0;ch<2;ch++){
+  let dst=out.getChannelData(ch),voice=vocalBuffer.getChannelData(Math.min(ch,vocalBuffer.numberOfChannels-1)),music=generatedBuffer.getChannelData(ch);
+  let prev=0;
+  for(let i=0;i<len;i++){let dry=(voice[i]||0)*v+(music[i]||0)*m;let hp=dry-prev*.985;prev=dry;let compressed=hp/(1+Math.abs(hp)*2.2);dst[i]=compressed}
+  // simple short room tail using a decaying delayed copy
+  let delay=Math.floor(c.sampleRate*.045);for(let i=delay;i<len;i++)dst[i]+=(dst[i-delay]||0)*rv*.23;
+ }
+ let peak=0;for(let ch=0;ch<2;ch++)for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(out.getChannelData(ch)[i]));
+ let gain=peak>.92?.92/peak:1;for(let ch=0;ch<2;ch++){let d=out.getChannelData(ch);for(let i=0;i<len;i++)d[i]*=gain}
+ finalBuffer=out;$('vocalVal').textContent=$('vocalVol').value+'%';$('musicVal').textContent=$('musicVol').value+'%';$('reverbVal').textContent=$('reverb').value+'%';
+}
+function play(){if(!finalBuffer)return;stopPlay();const c=ctx(),src=c.createBufferSource();src.buffer=finalBuffer;src.connect(c.destination);src.onended=()=>{$('stopPlayBtn').disabled=true};src.start();playback=src;$('stopPlayBtn').disabled=false}
+function stopPlay(){if(playback){try{playback.stop()}catch{}playback=null}$('stopPlayBtn').disabled=true}
+function wavBlob(buffer){
+ const ch=2,sr=buffer.sampleRate,len=buffer.length,ab=new ArrayBuffer(44+len*ch*2),v=new DataView(ab);
+ function str(o,s){for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))}
+ str(0,'RIFF');v.setUint32(4,36+len*ch*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,len*ch*2,true);
+ let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){let s=clamp(buffer.getChannelData(c)[i],-1,1);v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}return new Blob([ab],{type:'audio/wav'})
+}
+function exportSong(){if(!finalBuffer)return;status('exportStatus','Rendering WAV… please keep this page open.');setTimeout(()=>{try{let blob=wavBlob(finalBuffer),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Holy-Saint-AutoBeat-Mix.wav';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('exportStatus','WAV export started. Check your Downloads folder.','good')}catch(e){status('exportStatus','Export failed: '+e.message,'warn')}},30)}
+$('recordBtn').onclick=startRecording;$('stopBtn').onclick=stopRecording;$('generateBtn').onclick=generate;$('playBtn').onclick=play;$('stopPlayBtn').onclick=stopPlay;$('exportBtn').onclick=exportSong;
+['vocalVol','musicVol','reverb'].forEach(id=>$(id).addEventListener('input',()=>{if(generatedBuffer)updateMix();$('vocalVal').textContent=$('vocalVol').value+'%';$('musicVal').textContent=$('musicVol').value+'%';$('reverbVal').textContent=$('reverb').value+'%'}));
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script></body></html>

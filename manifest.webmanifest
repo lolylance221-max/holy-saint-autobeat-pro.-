@@ -1,0 +1,11 @@
+{
+  "name": "Holy Saint AutoBeat Studio",
+  "short_name": "AutoBeat",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d18",
+  "theme_color": "#090d18",
+  "description": "Record vocals and create an automatic musical accompaniment.",
+  "icons": []
+}
